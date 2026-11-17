@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-noto-lao), system-ui, sans-serif;
+}
+
+body {
+  background-color: #ffffff;
+  color: #0f172a;
+}
