@@ -151,4 +151,6 @@ model Bill {
   fee        Float
   sumTotal   Float
   isPaid     Boolean
-}
+
+  
+  }

@@ -1,12 +1,15 @@
 import 'dart:ui';
 
+import 'package:customer_app/feature/data/datasources/bill_remote_datasource.dart';
 import 'package:customer_app/feature/data/datasources/customer_remote_datasource.dart';
 import 'package:customer_app/feature/data/datasources/mechanic_remote_datasource.dart';
 import 'package:customer_app/feature/data/datasources/user_remote_datasource.dart';
+import 'package:customer_app/feature/data/repositories/bill_repository_impl.dart';
 import 'package:customer_app/feature/data/repositories/customer_repository_impl.dart';
 import 'package:customer_app/feature/data/repositories/job_repository_iml.dart';
 import 'package:customer_app/feature/data/repositories/mechanic_repository_impl.dart';
 import 'package:customer_app/feature/data/repositories/user_repository_impl.dart';
+import 'package:customer_app/feature/presentation/bloc/bill_cubit.dart';
 import 'package:customer_app/feature/presentation/bloc/customer_cubit.dart';
 import 'package:customer_app/feature/presentation/bloc/mechanic_cubit.dart';
 import 'package:customer_app/feature/presentation/bloc/user_cubit.dart';
@@ -35,6 +38,9 @@ void main() {
         BlocProvider(
           create: (_) =>
               MechanicCubit(MechanicRepositoryImpl(MechanicRemoteDatasource())),
+        ),
+        BlocProvider(
+          create: (_) => BillCubit(BillRepositoryImpl(BillRemoteDatasource())),
         ),
       ],
       child: const MyApp(),

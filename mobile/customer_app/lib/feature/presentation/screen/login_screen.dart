@@ -21,8 +21,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _usernameController.dispose();
-    _passwordController.dispose();
+    _usernameController.clear();
+    _passwordController.clear();
     super.dispose();
   }
 

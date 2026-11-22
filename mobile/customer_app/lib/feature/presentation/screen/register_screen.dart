@@ -30,12 +30,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
-    _username.dispose();
-    _password.dispose();
-    _name.dispose();
-    _lastname.dispose();
-    _contact.dispose();
-    _email.dispose();
+    _username.clear();
+    _password.clear();
+    _name.clear();
+    _lastname.clear();
+    _contact.clear();
+    _email.clear();
     super.dispose();
   }
 

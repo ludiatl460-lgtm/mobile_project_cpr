@@ -1,6 +1,7 @@
 import 'package:customer_app/feature/domain/entities/mechanic.dart';
 import 'package:customer_app/feature/presentation/bloc/job_cubit.dart';
 import 'package:customer_app/feature/presentation/bloc/mechanic_cubit.dart';
+import 'package:customer_app/feature/presentation/screen/page/mechanic_profile.dart';
 import 'package:customer_app/feature/presentation/widgets/app_color.dart';
 import 'package:customer_app/utils/lao_address.dart';
 import 'package:flutter/material.dart';
@@ -24,7 +25,7 @@ class _SearchPageState extends State<SearchPage> {
   String? _province;
   String? _district;
   bool _showFilters = false;
-  int _resetKey = 0; 
+  int _resetKey = 0;
 
   @override
   void initState() {
@@ -35,14 +36,12 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   void dispose() {
-    _searchCtrl.dispose();
-    _provinceCtrl.dispose();
-    _districtCtrl.dispose();
-    _villageCtrl.dispose();
+    _searchCtrl.clear();
+    _provinceCtrl.clear();
+    _districtCtrl.clear();
+    _villageCtrl.clear();
     super.dispose();
   }
-
-  // ====================== Helpers ======================
 
   OutlineInputBorder _border(double width, {Color? color}) =>
       OutlineInputBorder(
@@ -61,12 +60,8 @@ class _SearchPageState extends State<SearchPage> {
     enabledBorder: _border(1),
     focusedBorder: _border(1.5, color: AppColor.main_color),
   );
-
-  /// ຮອງຮັບທັງ String ("APPROVED") ແລະ enum
   bool _isApproved(Mechanic m) =>
       m.status.toString().toUpperCase().contains('APPROVED');
-
-  /// "ບ້ານ X, ເມືອງ Y, ແຂວງ Z" -> (village, district, province)
   ({String village, String district, String province}) _parseAddress(
     String raw,
   ) {
@@ -135,8 +130,6 @@ class _SearchPageState extends State<SearchPage> {
     }).toList();
   }
 
-  // ====================== Build ======================
-
   @override
   Widget build(BuildContext context) {
     final jobState = context.watch<JobCubit>().state;
@@ -156,15 +149,12 @@ class _SearchPageState extends State<SearchPage> {
       body: SafeArea(
         child: Column(
           children: [
-            // ສ່ວນຫົວ (ຄົ້ນຫາ / ຕົວກອງ / ປະເພດຊ່າງ) ຢູ່ກັບທີ່ ບໍ່ເລື່ອນຕາມ Grid
-            // ຈຳກັດຄວາມສູງເພື່ອກັນ overflow ຕອນເປີດຕົວກອງ + keyboard
             ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.of(context).size.height * 0.55,
               ),
               child: SingleChildScrollView(child: _buildHeader(jobState)),
             ),
-            // ສະເພາະ Grid ທີ່ເລື່ອນໄດ້
             Expanded(
               child: isLoading
                   ? const Center(child: CircularProgressIndicator())
@@ -179,7 +169,6 @@ class _SearchPageState extends State<SearchPage> {
                             maxCrossAxisExtent: 210,
                             mainAxisSpacing: 12,
                             crossAxisSpacing: 12,
-                            // ຖ້າ overflow ໃຫ້ຫຼຸດເປັນ 0.58
                             childAspectRatio: 0.62,
                           ),
                       itemCount: results.length,
@@ -293,8 +282,6 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  // ====================== ແຂວງ / ເມືອງ / ບ້ານ ======================
-
   Widget _buildAddressFilter() {
     return Container(
       width: double.infinity,
@@ -391,8 +378,6 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  // ====================== ເມນູ job ======================
-
   Widget _buildJobMenu(JobState state) {
     if (state.status == JobStatus.loading && state.jobs.isEmpty) {
       return const SizedBox(
@@ -424,9 +409,7 @@ class _SearchPageState extends State<SearchPage> {
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final isAll = index == 0;
-          final String label = isAll
-              ? 'ທັງໝົດ'
-              : (jobs[index - 1].name ?? '');
+          final String label = isAll ? 'ທັງໝົດ' : (jobs[index - 1].name ?? '');
           final id = isAll ? null : jobs[index - 1].id;
           final selected = _selectedJobId == id;
 
@@ -454,8 +437,6 @@ class _SearchPageState extends State<SearchPage> {
       ),
     );
   }
-
-  // ====================== Empty ======================
 
   Widget _buildEmpty() {
     return Center(
@@ -489,8 +470,6 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 }
-
-// ====================== ຮູບ + ປ້າຍສະຖານະ ======================
 
 class _BadgeOverlay extends StatelessWidget {
   final bool isActive;
@@ -554,8 +533,6 @@ class _BadgeOverlay extends StatelessWidget {
   }
 }
 
-// ====================== Card ຊ່າງ ======================
-
 class _MechanicCard extends StatelessWidget {
   final Mechanic mechanic;
   final String? jobName;
@@ -567,7 +544,6 @@ class _MechanicCard extends StatelessWidget {
     required this.address,
   });
 
-  /// ແຖວ "key: value" ໂດຍ key ເປັນໂຕເຂັ້ມ
   Widget _addressLine(String key, String value) {
     if (value.isEmpty) return const SizedBox.shrink();
     return Text.rich(
@@ -585,7 +561,11 @@ class _MechanicCard extends StatelessWidget {
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: 11.5, height: 1.3, color: Colors.grey.shade600),
+      style: TextStyle(
+        fontSize: 11.5,
+        height: 1.3,
+        color: Colors.grey.shade600,
+      ),
     );
   }
 
@@ -600,7 +580,12 @@ class _MechanicCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () {
-          // TODO: ໄປໜ້າລາຍລະອຽດຊ່າງ
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => MechanicProfile(mechanic: mechanic),
+            ),
+          );
         },
         child: Ink(
           decoration: BoxDecoration(
@@ -692,7 +677,6 @@ class _MechanicCard extends StatelessWidget {
                         ),
                       ),
                     const SizedBox(height: 6),
-                    // ທີ່ຢູ່: ບ້ານ / ເມືອງ / ແຂວງ ລົງແຖວກັນ
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

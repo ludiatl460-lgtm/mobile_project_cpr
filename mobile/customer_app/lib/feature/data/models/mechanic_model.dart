@@ -1,4 +1,5 @@
 import 'package:customer_app/feature/domain/entities/mechanic.dart';
+import 'package:customer_app/feature/data/models/job_model.dart';
 
 class MechanicModel extends Mechanic {
   MechanicModel({
@@ -29,9 +30,12 @@ class MechanicModel extends Mechanic {
     required super.tel,
     required super.isActive,
     super.profile,
+    super.job,
   });
 
   factory MechanicModel.fromJson(Map<String, dynamic> json) {
+    final jobJson = json['job'];
+
     return MechanicModel(
       id: (json['id'] ?? json['_id'])?.toString(),
       laoName: json['laoName']?.toString() ?? '',
@@ -39,7 +43,8 @@ class MechanicModel extends Mechanic {
       engName: json['engName']?.toString() ?? '',
       engLastName: json['engLastName']?.toString(),
       gender: json['gender']?.toString() ?? '',
-      birth: DateTime.tryParse(json['birth']?.toString() ?? '') ?? DateTime.now(),
+      birth:
+          DateTime.tryParse(json['birth']?.toString() ?? '') ?? DateTime.now(),
       presentAddress: json['presentAddress']?.toString() ?? '',
       bornAddress: json['bornAddress']?.toString() ?? '',
       jobId: json['jobId']?.toString(),
@@ -49,8 +54,12 @@ class MechanicModel extends Mechanic {
       portfolio: List<String>.from(json['portfolio'] ?? const []),
       documentType: json['documentType']?.toString() ?? '',
       documentNo: json['documentNo']?.toString() ?? '',
-      issueDate: DateTime.tryParse(json['issueDate']?.toString() ?? '') ?? DateTime.now(),
-      expiryDate: DateTime.tryParse(json['expiryDate']?.toString() ?? '') ?? DateTime.now(),
+      issueDate:
+          DateTime.tryParse(json['issueDate']?.toString() ?? '') ??
+          DateTime.now(),
+      expiryDate:
+          DateTime.tryParse(json['expiryDate']?.toString() ?? '') ??
+          DateTime.now(),
       documentImage: List<String>.from(json['documentImage'] ?? const []),
       certificate: json['certificate']?.toString(),
       status: json['status']?.toString() ?? '',
@@ -60,6 +69,7 @@ class MechanicModel extends Mechanic {
       tel: json['tel']?.toString() ?? '',
       isActive: json['isActive'] as bool? ?? false,
       profile: json['profile']?.toString(),
+      job: jobJson is Map<String, dynamic> ? JobModel.fromJson(jobJson) : null,
     );
   }
 }

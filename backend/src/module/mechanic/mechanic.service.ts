@@ -39,7 +39,10 @@ export class MechanicService{
 
        async findMechanicByIdService(id: string){
          try {
-              return this.prisma.mechanic.findUnique({where: {id}});    
+              return this.prisma.mechanic.findUnique({
+                where: {id},
+                include: {user: true, job: true},
+              });    
          } catch (error) {
               console.error(error);
              throw new InternalServerErrorException("Server error", error);  

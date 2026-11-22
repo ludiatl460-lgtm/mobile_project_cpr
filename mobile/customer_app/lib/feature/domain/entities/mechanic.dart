@@ -1,3 +1,5 @@
+import 'package:customer_app/feature/domain/entities/job.dart';
+
 class Mechanic {
   final String? id;
   final String laoName;
@@ -26,8 +28,9 @@ class Mechanic {
   final String tel;
   final bool isActive;
   final String? profile;
+  final Job? job;
 
-   Mechanic({
+  Mechanic({
     this.id,
     required this.laoName,
     this.laoLastName,
@@ -55,5 +58,6 @@ class Mechanic {
     required this.tel,
     required this.isActive,
     this.profile,
+    this.job
   });
 }
