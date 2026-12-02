@@ -25,17 +25,13 @@ final GoRouter appRouter = GoRouter(
     final goingToMain = location == AppRoutes.main;
     final goingToLogin = location == AppRoutes.login;
 
-    // ຍັງບໍ່ມີສິດ ແຕ່ຈະເຂົ້າ /main -> ເຕະກັບໜ້າ login
     if (goingToMain && !canAccessMain) {
       return AppRoutes.login;
     }
-
-    // login ຢູ່ແລ້ວ ແລະ ມີສິດ -> ຂ້າມໜ້າ login ໄປ /main
     if (goingToLogin && canAccessMain) {
       return AppRoutes.main;
     }
 
-    // ນອກນັ້ນໃຫ້ໄປຕາມປົກກະຕິ (ລວມທັງ /register)
     return null;
   },
 

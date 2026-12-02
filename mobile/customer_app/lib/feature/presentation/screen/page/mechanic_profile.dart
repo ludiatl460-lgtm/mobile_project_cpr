@@ -58,17 +58,28 @@ class _MechanicProfileState extends State<MechanicProfile> {
                               color: Colors.white,
                               shape: BoxShape.circle,
                             ),
-                            child: CircleAvatar(
-                              radius: 48,
-                              backgroundColor: Colors.grey.shade200,
-                              backgroundImage: (m.profile != null &&
-                                      m.profile!.isNotEmpty)
-                                  ? NetworkImage(m.profile!)
-                                  : null,
-                              child: (m.profile == null || m.profile!.isEmpty)
-                                  ? const Icon(Icons.person,
-                                      size: 48, color: Colors.grey)
-                                  : null,
+                            // ໃຊ້ Image.network ແທນ backgroundImage
+                            // ເພື່ອໃຫ້ fallback ເປັນ HTML element ໄດ້ໃນ Web
+                            child: ClipOval(
+                              child: Container(
+                                width: 96,
+                                height: 96,
+                                color: Colors.grey.shade200,
+                                child: (m.profile == null || m.profile!.isEmpty)
+                                    ? const Icon(Icons.person,
+                                        size: 48, color: Colors.grey)
+                                    : Image.network(
+                                        m.profile!,
+                                        width: 96,
+                                        height: 96,
+                                        fit: BoxFit.cover,
+                                        webHtmlElementStrategy:
+                                            WebHtmlElementStrategy.fallback,
+                                        errorBuilder: (_, __, ___) =>
+                                            const Icon(Icons.person,
+                                                size: 48, color: Colors.grey),
+                                      ),
+                              ),
                             ),
                           ),
                           Positioned(
@@ -223,6 +234,7 @@ class _MechanicProfileState extends State<MechanicProfile> {
                             child: Image.network(
                               imageUrl,
                               fit: BoxFit.cover,
+                              webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                               errorBuilder: (_, __, ___) => Container(
                                 color: Colors.grey.shade200,
                                 child: const Icon(Icons.broken_image,
@@ -280,7 +292,8 @@ class _MechanicProfileState extends State<MechanicProfile> {
       ),
 
       // 3. ປຸ່ມເອີ້ນຫາຊ່າງປຸ່ມດຽວຢູ່ດ້ານລຸ່ມ
-      bottomNavigationBar: Container(
+      bottomNavigationBar: widget.mechanic.isActive == true ? 
+      Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
         decoration: BoxDecoration(
           color: Colors.white,
@@ -323,7 +336,7 @@ class _MechanicProfileState extends State<MechanicProfile> {
               ),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColor.main_color,
+              backgroundColor: AppColor.secondary_color,
               padding: const EdgeInsets.symmetric(vertical: 15),
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -332,7 +345,7 @@ class _MechanicProfileState extends State<MechanicProfile> {
             ),
           ),
         ),
-      ),
+      ) : null
     );
   }
 
@@ -532,6 +545,7 @@ class _MechanicProfileState extends State<MechanicProfile> {
               child: Image.network(
                 url,
                 fit: BoxFit.contain,
+                webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                 errorBuilder: (_, __, ___) => const Padding(
                   padding: EdgeInsets.all(32),
                   child: Icon(Icons.broken_image, color: Colors.white, size: 48),

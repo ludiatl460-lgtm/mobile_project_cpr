@@ -37,6 +37,7 @@ enum BillStatus {
   COMMING
   FIXING
   SUCCESS
+  CANCEL
 }
 
 type ObjectItem {
@@ -114,6 +115,7 @@ model Customer {
   
   // ປ່ຽນ userId ໃຫ້ເປັນ Optional
   userId   String?  @unique @db.ObjectId
+  profile  String?
   user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   
   bills    Bill[]
@@ -133,24 +135,24 @@ model Admin {
 }
 
 model Bill {
-  id         String     @id @default(auto()) @map("_id") @db.ObjectId
-  date       DateTime   @default(now())
-  
-  // ປ່ຽນ mechanicId ແລະ customerId ໃຫ້ເປັນ Optional (ກໍລະນີໃບບິນຍັງບໍ່ທັນລະບຸຊ່າງ ຫຼື ລູກຄ້າ)
-  mechanicId String?    @db.ObjectId
-  mechanic   Mechanic?  @relation(fields: [mechanicId], references: [id], onDelete: SetNull)
-  
-  customerId String?    @db.ObjectId
-  customer   Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  
-  status     BillStatus
-  address    String
-  location   String
-  items      ObjectItem[]
-  repairCost Float
-  fee        Float
-  sumTotal   Float
-  isPaid     Boolean
+  id            String     @id @default(auto()) @map("_id") @db.ObjectId
+  date          DateTime   @default(now())
 
-  
-  }
+  // ປ່ຽນ mechanicId ແລະ customerId ໃຫ້ເປັນ Optional (ກໍລະນີໃບບິນຍັງບໍ່ທັນລະບຸຊ່າງ ຫຼື ລູກຄ້າ)
+  mechanicId    String?    @db.ObjectId
+  mechanic      Mechanic?  @relation(fields: [mechanicId], references: [id], onDelete: SetNull)
+
+  customerId    String?    @db.ObjectId
+  customer      Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  status        BillStatus
+  address       String
+  location      String
+  description   String?
+  problemImages String[] @default([])
+  items         ObjectItem[]
+  repairCost    Float
+  fee           Float
+  sumTotal      Float
+  isPaid        Boolean
+}

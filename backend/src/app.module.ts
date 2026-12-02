@@ -11,6 +11,7 @@ import { UserModule } from './module/user/user.module';
 import { BillModule } from './module/bill/bill.module';
 import { AuthModule } from './module/auth/auth.module';
 import { RolesGuard } from './module/auth/guards/roles.guard';
+import { JwtAuthGuard } from './module/auth/guards/jwt-auth.guard';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -26,6 +27,7 @@ import { RolesGuard } from './module/auth/guards/roles.guard';
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })

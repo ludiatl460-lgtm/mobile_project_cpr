@@ -1,3 +1,4 @@
+import 'package:customer_app/core/storage/token_storage.dart';
 import 'package:customer_app/feature/domain/entities/customer.dart';
 import 'package:customer_app/feature/domain/repositories/customer_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -43,11 +44,24 @@ class CustomerCubit extends Cubit<CustomerState> {
     }
   }
 
-  Future<void> getById(String id) async {
+  Future<void> getById() async {
     emit(state.copyWith(status: CustomerStatus.loading));
     try {
-      final data = await repository.getCustomerById(id);
+      final customerId = await TokenStorage.getProfileId();
+      final data = await repository.getCustomerById(customerId ?? "");
       emit(state.copyWith(customer: data, status: CustomerStatus.success));
+    } catch (e) {
+      emit(
+        state.copyWith(status: CustomerStatus.failure, message: e.toString()),
+      );
+    }
+  }
+
+  Future<void> update(Customer customer) async {
+    emit(state.copyWith(status: CustomerStatus.loading));
+    try {
+      final updated = await repository.updateCustomer(customer);
+      emit(state.copyWith(status: CustomerStatus.success, customer: updated));
     } catch (e) {
       emit(
         state.copyWith(status: CustomerStatus.failure, message: e.toString()),

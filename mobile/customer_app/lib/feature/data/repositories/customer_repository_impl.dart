@@ -14,4 +14,10 @@ class CustomerRepositoryImpl implements CustomerRepository {
     final model = CustomerModel.fromEntity(customer);
     return remote.createCustomer(model);
   }
+
+  @override
+  Future<Customer> updateCustomer(Customer customer) {
+    final model = CustomerModel.fromEntity(customer);
+    return remote.updateCustomer(model);
+  }
 }

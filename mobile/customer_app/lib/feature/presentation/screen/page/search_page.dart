@@ -36,10 +36,10 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   void dispose() {
-    _searchCtrl.clear();
-    _provinceCtrl.clear();
-    _districtCtrl.clear();
-    _villageCtrl.clear();
+    _searchCtrl.dispose();
+    _provinceCtrl.dispose();
+    _districtCtrl.dispose();
+    _villageCtrl.dispose();
     super.dispose();
   }
 
@@ -612,7 +612,10 @@ class _MechanicCard extends StatelessWidget {
                     isActive: mechanic.isActive == true,
                     child: Image.network(
                       mechanic.profile ?? '',
+                      // ລິ້ງປ່ຽນ = ສ້າງ widget ຮູບໃໝ່ ບໍ່ໃຫ້ຮູບເກົ່າຄ້າງ
+                      key: ValueKey(mechanic.profile),
                       fit: BoxFit.cover,
+                      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                       loadingBuilder: (c, child, p) => p == null
                           ? child
                           : Container(

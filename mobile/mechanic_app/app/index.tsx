@@ -13,6 +13,9 @@ import {
 } from 'react-native';
 import { User, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react-native';
 import LogoImage from '../assets/logo_app.png';
+import { AppText } from 'components/ui/AppText';
+import { AppInput } from 'components/ui/AppInput';
+import { AuthLogin } from 'auth/AuthLogin';
 export default function App() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -29,7 +32,7 @@ export default function App() {
     setError('');
     setLoading(true);
     try {
-      // TODO: ເອີ້ນ API ເຂົ້າສູ່ລະບົບຂອງທ່ານຢູ່ບ່ອນນີ້
+      await AuthLogin(username, password);
       await new Promise((r) => setTimeout(r, 1200));
     } catch (e) {
       setError('ຊື່ຜູ້ໃຊ້ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ');
@@ -44,7 +47,7 @@ export default function App() {
     }`;
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAvoidingView 
       className="flex-1 bg-indigo-950"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
@@ -54,7 +57,6 @@ export default function App() {
         showsVerticalScrollIndicator={false}
       >
         <View className="flex-1 items-center justify-center px-6 py-10">
-          {/* Logo */}
           <View className="items-center mb-8">
             <View className="bg-white rounded-full p-4 shadow-lg">
               <Image
@@ -63,12 +65,12 @@ export default function App() {
                 resizeMode="contain"
               />
             </View>
-            <Text className="text-white text-3xl font-bold mt-5">
+            <AppText className="text-white text-3xl font-bold mt-5">
               ຍິນດີຕ້ອນຮັບ
-            </Text>
-            <Text className="text-indigo-200 mt-1">
+            </AppText>
+            <AppText className="text-indigo-200 mt-1">
               ເຂົ້າສູ່ລະບົບເພື່ອສືບຕໍ່
-            </Text>
+            </AppText>
           </View>
 
           {/* Card */}
@@ -80,21 +82,21 @@ export default function App() {
             {error !== '' && (
               <View className="flex-row items-center bg-red-50 border border-red-600 rounded-xl px-4 py-3 mb-4">
                 <AlertCircle size={18} color="#dc2626" style={{ marginRight: 8 }} />
-                <Text className="flex-1 text-red-600 text-sm">{error}</Text>
+                <AppText className="flex-1 text-red-600 text-sm">{error}</AppText>
               </View>
             )}
 
             {/* Username */}
-            <Text className="text-indigo-950 font-semibold mb-2">
+            <AppText className="text-indigo-950 font-semibold mb-2">
               ຊື່ຜູ້ໃຊ້
-            </Text>
+            </AppText>
             <View className={inputClass('username')}>
               <User
                 size={20}
                 color={focused === 'username' ? '#1e1b4b' : '#9ca3af'}
                 style={{ marginRight: 8 }}
               />
-              <TextInput
+              <AppInput
                 className="flex-1 py-3 text-indigo-950"
                 style={{ outlineStyle: 'none' } as any}
                 placeholder="ປ້ອນຊື່ຜູ້ໃຊ້"
@@ -109,16 +111,16 @@ export default function App() {
             </View>
 
             {/* Password */}
-            <Text className="text-indigo-950 font-semibold mb-2 mt-4">
+            <AppText className="text-indigo-950 font-semibold mb-2 mt-4">
               ລະຫັດຜ່ານ
-            </Text>
+            </AppText>
             <View className={inputClass('password')}>
               <Lock
                 size={20}
                 color={focused === 'password' ? '#1e1b4b' : '#9ca3af'}
                 style={{ marginRight: 8 }}
               />
-              <TextInput
+              <AppInput
                 className="flex-1 py-3 text-indigo-950"
                 style={{ outlineStyle: 'none' } as any}
                 placeholder="ປ້ອນລະຫັດຜ່ານ"
@@ -139,14 +141,6 @@ export default function App() {
                 )}
               </Pressable>
             </View>
-
-            {/* Forgot password */}
-            <Pressable className="self-end mt-3">
-              <Text className="text-red-600 text-sm font-semibold">
-                ລືມລະຫັດຜ່ານ?
-              </Text>
-            </Pressable>
-
             {/* Login button */}
             <Pressable
               onPress={handleLogin}
@@ -159,24 +153,16 @@ export default function App() {
               {loading ? (
                 <ActivityIndicator color="#ffffff" />
               ) : (
-                <Text className="text-white text-base font-bold">
+                <AppText className="text-white text-base font-bold">
                   ເຂົ້າສູ່ລະບົບ
-                </Text>
+                </AppText>
               )}
             </Pressable>
-
-            {/* Register */}
-            <View className="flex-row justify-center mt-5">
-              <Text className="text-gray-500">ຍັງບໍ່ມີບັນຊີ? </Text>
-              <Pressable>
-                <Text className="text-red-600 font-bold">ສະໝັກສະມາຊິກ</Text>
-              </Pressable>
-            </View>
           </View>
 
-          <Text className="text-indigo-300 text-xs mt-8">
+          <AppText className="text-indigo-300 text-xs mt-8">
             © 2026 Mechanic App
-          </Text>
+          </AppText>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

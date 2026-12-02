@@ -1,4 +1,5 @@
 import 'package:customer_app/core/network/dio_client.dart';
+import 'package:customer_app/core/storage/token_storage.dart';
 import 'package:customer_app/feature/data/models/customer_model.dart';
 import 'package:dio/dio.dart';
 
@@ -29,6 +30,21 @@ class CustomerRemoteDatasource {
       );
     } catch (e) {
       throw Exception(e);
+    }
+  }
+
+  Future<CustomerModel> updateCustomer(CustomerModel customer) async {
+    try {
+      final id = await TokenStorage.getProfileId();
+      final res = await DioClient.dio.patch(
+        '/customer/$id',
+        data: customer.toJson(),
+      );
+      return CustomerModel.fromJson(res.data);
+    } on DioException catch (e) {
+      throw Exception(
+        e.response?.data['message'] ?? e.message ?? 'Update customer failed',
+      );
     }
   }
 }

@@ -1,6 +1,6 @@
 import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { BillDto } from './dto/bill.dto';
+import { BillDto, UpdateBillDto } from './dto/bill.dto';
 
 @Injectable()
 export class BillService {
@@ -10,6 +10,7 @@ export class BillService {
     try {
       return await this.prisma.bill.create({
         data: dto,
+        include: { mechanic: true, customer: true },
       });
     } catch (error: any) {
       throw new InternalServerErrorException('เกิดข้อผิดพลาด: ' + error.message);
@@ -18,7 +19,11 @@ export class BillService {
 
   async findAllBillService() {
     try {
-      return await this.prisma.bill.findMany();
+      return await this.prisma.bill.findMany(
+      {
+        include: {mechanic: true, customer: true}, orderBy: {id: 'desc'}
+      }
+    );
     } catch (error: any) {
       throw new InternalServerErrorException('เกิดข้อผิดพลาด: ' + error.message);
     }
@@ -28,6 +33,7 @@ export class BillService {
     try {
       const bill = await this.prisma.bill.findUnique({
         where: { id },
+        include: { mechanic: true, customer: true },
       });
 
       if (!bill) {
@@ -41,7 +47,7 @@ export class BillService {
     }
   }
 
-  async updateBillService(id: string, dto: Partial<BillDto>) {
+  async updateBillService(id: string, dto: UpdateBillDto) {
     try {
       const bill = await this.prisma.bill.findUnique({ where: { id } });
 
@@ -49,9 +55,43 @@ export class BillService {
         throw new NotFoundException('ไม่พบบิลนี้');
       }
 
+      let data: UpdateBillDto = { ...dto };
+
+      if (dto.items !== undefined || dto.repairCost !== undefined) {
+        const sourceItems = dto.items ?? bill.items;
+        const items = sourceItems.map((item: any) => {
+          const price = Number(item.price ?? 0);
+          const quantity = Number(item.quantity ?? 0);
+          return {
+            name: item.name,
+            price,
+            quantity,
+            total: price * quantity,
+            description: item.description ?? undefined,
+          };
+        });
+
+        const itemsSubtotal = items.reduce(
+          (sum: number, item: any) => sum + Number(item.total ?? 0),
+          0,
+        );
+        const repairCost = Number(dto.repairCost ?? bill.repairCost ?? 0);
+        const sumTotal = itemsSubtotal + repairCost;
+        const fee = sumTotal * 0.10;
+
+        data = {
+          ...data,
+          items,
+          repairCost,
+          fee,
+          sumTotal,
+        };
+      }
+
       return await this.prisma.bill.update({
         where: { id },
-        data: dto,
+        data,
+        include: { mechanic: true, customer: true },
       });
     } catch (error: any) {
       if (error instanceof NotFoundException) throw error;

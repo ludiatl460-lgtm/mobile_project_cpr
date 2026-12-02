@@ -1,10 +1,15 @@
+import 'package:customer_app/core/network/cloudinary_service.dart';
+import 'package:customer_app/core/storage/token_storage.dart';
 import 'package:customer_app/feature/domain/entities/bill.dart';
 import 'package:customer_app/feature/domain/entities/mechanic.dart';
+import 'package:customer_app/feature/presentation/bloc/bill_cubit.dart';
 import 'package:customer_app/feature/presentation/widgets/app_color.dart';
 import 'package:customer_app/utils/lao_address.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
 class BookingBottomSheet {
@@ -21,10 +26,7 @@ class BookingBottomSheet {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) {
-        return _BookingBottomSheetContent(
-          mechanic: mechanic,
-          bill: bill,
-        );
+        return _BookingBottomSheetContent(mechanic: mechanic, bill: bill);
       },
     );
   }
@@ -34,10 +36,7 @@ class _BookingBottomSheetContent extends StatefulWidget {
   final Mechanic mechanic;
   final Bill? bill;
 
-  const _BookingBottomSheetContent({
-    required this.mechanic,
-    this.bill,
-  });
+  const _BookingBottomSheetContent({required this.mechanic, this.bill});
 
   @override
   State<_BookingBottomSheetContent> createState() =>
@@ -49,15 +48,20 @@ class _BookingBottomSheetContentState
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _villageController = TextEditingController();
   final TextEditingController _locationLinkController = TextEditingController();
+  final TextEditingController _problemDescriptionController =
+      TextEditingController();
+  final List<XFile> _problemImages = [];
 
   String? _selectedProvince;
   String? _selectedDistrict;
   bool _isLoadingLocation = false;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
     _villageController.dispose();
     _locationLinkController.dispose();
+    _problemDescriptionController.dispose();
     super.dispose();
   }
 
@@ -65,6 +69,7 @@ class _BookingBottomSheetContentState
     setState(() => _isLoadingLocation = true);
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!mounted) return;
       if (!serviceEnabled) {
         _showSnackBar('ກະລຸນາເປີດ GPS (Location Service) ກ່ອນ');
         return;
@@ -73,16 +78,15 @@ class _BookingBottomSheetContentState
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
+        if (!mounted) return;
         if (permission == LocationPermission.denied) {
-          _showSnackBar('ບໍ່ໄດ້ຮັບອະນຸຍາດໃຫ້ເຂົ້າເຖິງຕຳແໜ່ງ');
+          _showSnackBar('ບໍ່ໄດ້ຮັບອະນຸຍາດໃຫ້ເຂົ້າເຖິບຕຳແໜ່ງ');
           return;
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        _showSnackBar(
-          'ການເຂົ້າເຖິງຕຳແໜ່ງຖືກປິດຖາວອນ ກະລຸນາເປີດໃນ Settings',
-        );
+        _showSnackBar('ການເຂົ້າເຖິບຕຳແໜ່ງຖືກປິດຖາວອນ ກະລຸນາເປີດໃນ Settings');
         return;
       }
 
@@ -91,6 +95,8 @@ class _BookingBottomSheetContentState
           accuracy: LocationAccuracy.high,
         ),
       );
+
+      if (!mounted) return;
 
       final mapUrl =
           'https://www.google.com/maps/search/?api=1&query=${position.latitude},${position.longitude}';
@@ -118,12 +124,70 @@ class _BookingBottomSheetContentState
     );
   }
 
-  void _submitBooking() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _submitBooking() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+
+    setState(() => _isSubmitting = true);
+
+    final now = DateTime.now();
+    final customerId = await TokenStorage.getProfileId();
+    if (!mounted) return;
+
+    if (customerId == null || customerId.isEmpty) {
+      setState(() => _isSubmitting = false);
+      _showSnackBar('ບໍ່ພົບຂໍ້ມູນລູກຄ້າ, ກະລຸນາເຂົ້າສູ່ລະບົບໃໝ່');
+      return;
+    }
+
+    final problemImageUrls = <String>[];
+    try {
+      if (_problemImages.isNotEmpty) {
+        for (final image in _problemImages) {
+          final bytes = await image.readAsBytes();
+          problemImageUrls.add(
+            await CloudinaryService.uploadBytes(bytes, image.name),
+          );
+          if (!mounted) return;
+        }
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showSnackBar('ອັບໂຫຼດຮູບບັນຫາບໍ່ສຳເລັດ: $e');
+      return;
+    }
+
+    final createdBill = await context.read<BillCubit>().create(
+      Bill(
+        date: now,
+        status: 'PENDING',
+        customerId: customerId,
+        mechanicId: widget.mechanic.id,
+        address:
+            'ບ້ານ ${_villageController.text.trim()}, ເມືອງ ${_selectedDistrict}, ແຂວງ ${_selectedProvince}',
+        location: _locationLinkController.text.trim(),
+        description: _problemDescriptionController.text.trim(),
+        problemImages: problemImageUrls,
+        items: [],
+        repairCost: 0,
+        fee: 0,
+        sumTotal: 0,
+        isPaid: false,
+      ),
+    );
+
+    if (!mounted) return;
+
+    final billState = context.read<BillCubit>().state;
+    if (billState.status == BillStatus.failure || createdBill == null) {
+      setState(() => _isSubmitting = false);
+      _showSnackBar(billState.message ?? 'ສ້າງບິນບໍ່ສຳເລັດ');
+      return;
+    }
 
     final bookingData = {
       'mechanic': widget.mechanic,
-      'bill': widget.bill,
+      'bill': createdBill,
       'province': _selectedProvince,
       'district': _selectedDistrict,
       'village': _villageController.text.trim(),
@@ -132,6 +196,27 @@ class _BookingBottomSheetContentState
 
     debugPrint('Booking Data: $bookingData');
     Navigator.pop(context, bookingData);
+  }
+
+  Future<void> _pickProblemImages() async {
+    if (_problemImages.length >= 10) {
+      _showSnackBar('ອັບໂຫຼດຮູບບັນຫາໄດ້ສູງສຸດ 10 ຮູບ');
+      return;
+    }
+
+    final picker = ImagePicker();
+    final files = await picker.pickMultiImage(imageQuality: 85);
+    if (!mounted) return;
+    setState(() {
+      for (final file in files) {
+        if (_problemImages.length >= 10) break;
+        _problemImages.add(file);
+      }
+    });
+  }
+
+  void _removeProblemImage(int index) {
+    setState(() => _problemImages.removeAt(index));
   }
 
   InputDecoration _buildInputDecoration({
@@ -173,8 +258,7 @@ class _BookingBottomSheetContentState
   Widget build(BuildContext context) {
     final m = widget.mechanic;
     final availableDistricts = districtsOf(_selectedProvince);
-    final mechanicName =
-        '${m.laoName ?? ''} ${m.laoLastName ?? ''}'.trim();
+    final mechanicName = '${m.laoName} ${m.laoLastName ?? ''}'.trim();
 
     return Padding(
       padding: EdgeInsets.only(
@@ -223,7 +307,7 @@ class _BookingBottomSheetContentState
                       ),
                       const SizedBox(width: 10),
                       const Text(
-                        'ຂໍ້ມູນທີ່ຢູ່ນັດໝາຍຊ່າງ',
+                        'ຂໍໍມູນທີ່ຢູ່ນັດໝາຍຊ່າງ',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -263,13 +347,22 @@ class _BookingBottomSheetContentState
                     CircleAvatar(
                       radius: 24,
                       backgroundColor: Colors.grey.shade200,
-                      backgroundImage:
-                          (m.profile != null && m.profile!.isNotEmpty)
-                              ? NetworkImage(m.profile!)
-                              : null,
-                      child: (m.profile == null || m.profile!.isEmpty)
-                          ? const Icon(Icons.person, color: Colors.grey)
-                          : null,
+                      child: (m.profile != null && m.profile!.isNotEmpty)
+                          ? ClipOval(
+                              child: Image.network(
+                                m.profile!,
+                                width: 48,
+                                height: 48,
+                                fit: BoxFit.cover,
+                                webHtmlElementStrategy:
+                                    WebHtmlElementStrategy.fallback,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.person,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            )
+                          : const Icon(Icons.person, color: Colors.grey),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -332,7 +425,10 @@ class _BookingBottomSheetContentState
               DropdownButtonFormField<String>(
                 value: _selectedProvince,
                 isExpanded: true,
-                icon: Icon(Icons.keyboard_arrow_down, color: AppColor.main_color),
+                icon: Icon(
+                  Icons.keyboard_arrow_down,
+                  color: AppColor.main_color,
+                ),
                 decoration: _buildInputDecoration(
                   label: 'ເລືອກແຂວງ',
                   icon: Icons.map_outlined,
@@ -352,8 +448,7 @@ class _BookingBottomSheetContentState
                     _selectedDistrict = null;
                   });
                 },
-                validator: (value) =>
-                    value == null ? 'ກະລຸນາເລືອກແຂວງ' : null,
+                validator: (value) => value == null ? 'ກະລຸນາເລືອກແຂວງ' : null,
               ),
               const SizedBox(height: 12),
 
@@ -387,8 +482,7 @@ class _BookingBottomSheetContentState
                           _selectedDistrict = value;
                         });
                       },
-                validator: (value) =>
-                    value == null ? 'ກະລຸນາເລືອກເມືອງ' : null,
+                validator: (value) => value == null ? 'ກະລຸນາເລືອກເມືອງ' : null,
               ),
               const SizedBox(height: 12),
 
@@ -414,7 +508,6 @@ class _BookingBottomSheetContentState
                   Expanded(
                     child: TextFormField(
                       controller: _locationLinkController,
-                      readOnly: true,
                       style: const TextStyle(
                         color: Color(0xFF2D3142),
                         fontSize: 13,
@@ -437,6 +530,7 @@ class _BookingBottomSheetContentState
                                       text: _locationLinkController.text,
                                     ),
                                   );
+                                  if (!mounted) return;
                                   _showSnackBar('ສຳເນົາລິ້ງຕຳແໜ່ງແລ້ວ');
                                 },
                               )
@@ -449,8 +543,9 @@ class _BookingBottomSheetContentState
                   SizedBox(
                     height: 54,
                     child: ElevatedButton(
-                      onPressed:
-                          _isLoadingLocation ? null : _getCurrentLocation,
+                      onPressed: _isLoadingLocation
+                          ? null
+                          : _getCurrentLocation,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColor.main_color,
                         foregroundColor: Colors.white,
@@ -498,13 +593,199 @@ class _BookingBottomSheetContentState
                   ],
                 ],
               ),
+              const SizedBox(height: 12),
+
+              // 8. ຊ່ອງປັດຈຸບັນສໍາລັບບັນຫາ
+              TextFormField(
+                controller: _problemDescriptionController,
+                maxLines: 3,
+                style: const TextStyle(color: Color(0xFF2D3142)),
+                decoration: _buildInputDecoration(
+                  label: 'ລາຍລະອຽດບັນຫາ',
+                  hint: 'ລາຍລະອຽດບັນຫາທີ່ພົບໃນລະບົບ',
+                  icon: Icons.description_outlined,
+                ),
+                validator: (value) => (value == null || value.trim().isEmpty)
+                    ? 'ກະລຸນາລະບຸລາຍລະອຽດບັນຫາ'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+
+              // 9. ສະແດງຮູບບັນຫາ (ອະນຸຍາດໃຫ້ເພີ່ມ 10 ຮູບ)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'ຮູບບັນຫາ (ເພີ່ມໄດ້ສູງສຸດ 10 ຮູບ)',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2D3142),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      // 9.1. ສະແດງຮູບບັນຫາ
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColor.main_color.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          Icons.image_outlined,
+                          color: AppColor.main_color,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppColor.main_color.withOpacity(0.18),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.03),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            children: [
+                              // 9.1.1. ສະແດງຮູບຕົວຢ່າງ
+                              if (_problemImages.isEmpty) ...[
+                                SizedBox(
+                                  height: 100,
+                                  child: Center(
+                                    child: Text(
+                                      'ບໍ່ມີຮູບບັນຫາໃດໆ',
+                                      style: TextStyle(
+                                        color: Colors.grey.shade500,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ] else ...[
+                                SizedBox(
+                                  height: 100,
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: _problemImages.length,
+                                    separatorBuilder: (context, index) =>
+                                        const SizedBox(width: 8),
+                                    itemBuilder: (context, index) {
+                                      return Stack(
+                                        children: [
+                                          Container(
+                                            width: 100,
+                                            height: 100,
+                                            decoration: BoxDecoration(
+                                              color: AppColor.main_color
+                                                  .withOpacity(0.10),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              border: Border.all(
+                                                color: AppColor.main_color
+                                                    .withOpacity(0.20),
+                                              ),
+                                            ),
+                                            child: Icon(
+                                              Icons.image_rounded,
+                                              color: AppColor.main_color,
+                                              size: 36,
+                                            ),
+                                          ),
+                                          Positioned(
+                                            top: 4,
+                                            right: 4,
+                                            child: InkWell(
+                                              onTap: () =>
+                                                  _removeProblemImage(index),
+                                              child: Container(
+                                                padding: const EdgeInsets.all(
+                                                  3,
+                                                ),
+                                                decoration: const BoxDecoration(
+                                                  color: Colors.white,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: const Icon(
+                                                  Icons.close_rounded,
+                                                  size: 16,
+                                                  color: Colors.red,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+
+                              const SizedBox(height: 8),
+
+                              // 9.1.2. ປຸ່ມເພີ່ມຮູບ
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  TextButton.icon(
+                                    onPressed: _pickProblemImages,
+                                    icon: Icon(
+                                      Icons.add_a_photo,
+                                      color: AppColor.main_color,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      'ເພີ່ມຮູບບັນຫາ',
+                                      style: TextStyle(
+                                        color: AppColor.main_color,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
+                                      backgroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                        side: BorderSide(
+                                          color: AppColor.main_color,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
               const SizedBox(height: 22),
 
-              // 8. ປຸ່ມຢືນຢັນຂໍ້ມູນ (ສີ ແລະ ຂະໜາດຄືກັບປຸ່ມໃນໜ້າ Profile)
+              // 10. ປຸ່ມຢືນຢັນຂໍໍມູນ (ສີ ແລະ ຂະໜາດຄືກັບປຸ່ມໃນໜ້າ Profile)
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: _submitBooking,
+                  onPressed: _isSubmitting ? null : _submitBooking,
                   icon: const Icon(
                     Icons.check_circle_outline_rounded,
                     color: Colors.white,

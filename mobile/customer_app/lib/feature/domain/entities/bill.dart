@@ -12,6 +12,8 @@ class Bill {
   final String status;
   final String address;
   final String location;
+  final String? description;
+  final List<String> problemImages;
   final List<BillItem> items;
   final double repairCost;
   final double fee;
@@ -28,6 +30,8 @@ class Bill {
     required this.status,
     required this.address,
     required this.location,
+    this.description,
+    this.problemImages = const [],
     required this.items,
     required this.repairCost,
     required this.fee,

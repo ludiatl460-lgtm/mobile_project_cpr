@@ -8,6 +8,7 @@ class Customer {
   final String contact;
   final String? email;
   final String? userId;
+  final String? profile;
   final List<User>? users;
 
   Customer({
@@ -18,6 +19,7 @@ class Customer {
     required this.contact,
     this.email,
     this.userId,
-    this.users
+    this.profile,
+    this.users,
   });
 }

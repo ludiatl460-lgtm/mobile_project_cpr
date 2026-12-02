@@ -1,28 +1,35 @@
 import { Gender } from "@prisma/client";
 import { IsString, IsNotEmpty, IsEnum, IsEmail, IsOptional } from "class-validator";
 
-export class CustomerDto{
-    @IsString()
-      @IsNotEmpty()
-      name: string;
-    
-      @IsString()
-      @IsNotEmpty()
-      lastname: string;
-    
-      @IsEnum(Gender)
-      @IsNotEmpty()
-      gender: Gender;
-    
-      @IsString()
-      @IsNotEmpty()
-      contact: string;
-    
-      @IsEmail()
-      @IsNotEmpty()
-      email: string;
-    
-      @IsString()
-      @IsOptional()
-      userId?: string;
+export class CustomerDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  lastname?: string;
+
+  @IsOptional()
+  @IsEnum(Gender)
+  gender?: Gender;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  contact?: string;
+
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  userId?: string;
+
+  @IsOptional()
+  @IsString()
+  profile?: string | null;
 }

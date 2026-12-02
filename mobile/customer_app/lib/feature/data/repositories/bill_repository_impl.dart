@@ -19,6 +19,6 @@ class BillRepositoryImpl implements BillRepository {
   @override
   Future<Bill> updateBill(Bill bill) {
     final model = BillModel.fromEntity(bill);
-    return remote.createBill(model);
+    return remote.updateBill(model);
   }
 }

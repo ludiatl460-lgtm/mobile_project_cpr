@@ -10,28 +10,33 @@ class CustomerModel extends Customer {
     required super.contact,
     super.email,
     super.userId,
+    super.profile,
     super.users,
   });
 
   factory CustomerModel.fromEntity(Customer customer) {
     return CustomerModel(
+      id: customer.id,
       name: customer.name,
       lastname: customer.lastname,
       gender: customer.gender,
       contact: customer.contact,
       email: customer.email,
       userId: customer.userId,
+      profile: customer.profile,
     );
   }
 
   factory CustomerModel.fromJson(Map<String, dynamic> json) {
     return CustomerModel(
-      name: json["name"],
+      id: json["id"]?.toString(),
+      name: json["name"] ?? '',
       lastname: json["lastname"],
-      gender: json["gender"],
-      contact: json["contact"],
-      email: json["email"],
-      userId: json["userId"],
+      gender: json["gender"] ?? '',
+      contact: json["contact"] ?? '',
+      email: json["email"]?.toString(),
+      userId: json["userId"]?.toString(),
+      profile: json["profile"]?.toString(),
       users: (json["users"] as List<dynamic>?)
           ?.map((e) => UserModel.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -39,13 +44,17 @@ class CustomerModel extends Customer {
   }
 
   Map<String, dynamic> toJson() {
-    return {
+    final data = <String, dynamic>{
       "name": name,
       "lastname": lastname,
       "gender": gender,
       "contact": contact,
-      "email": email,
-      "userId": userId
+      "userId": userId,
+      "profile": profile,
     };
+    if (email != null && email!.trim().isNotEmpty) {
+      data['email'] = email;
+    }
+    return data;
   }
 }

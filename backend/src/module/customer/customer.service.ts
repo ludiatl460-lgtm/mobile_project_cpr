@@ -1,4 +1,5 @@
 import { Injectable, InternalServerErrorException, NotFoundException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "src/prisma/prisma.service";
 import { CustomerDto } from "./dto/customer.dto";
 
@@ -24,7 +25,16 @@ export class CustomerService {
          }
          async createCustomerService(dto: CustomerDto){
             try {
-                  return await this.prisma.customer.create({data: dto});
+                  const data: Prisma.CustomerUncheckedCreateInput = {
+                    name: dto.name!,
+                    lastname: dto.lastname!,
+                    gender: dto.gender!,
+                    contact: dto.contact!,
+                    ...(dto.email !== undefined ? { email: dto.email } : {}),
+                    ...(dto.userId !== undefined ? { userId: dto.userId } : {}),
+                    ...(dto.profile !== undefined ? { profile: dto.profile } : {}),
+                  };
+                  return await this.prisma.customer.create({ data });
             } catch (error: any) {
                   console.error();
                   throw new InternalServerErrorException("Server error", error);
@@ -33,7 +43,16 @@ export class CustomerService {
 
          async updateCustomerService(id: string, dto: Partial<CustomerDto>){
              try {
-                  return await this.prisma.customer.update({data: dto, where: {id: id}});
+                  const data: Prisma.CustomerUncheckedUpdateInput = {
+                    ...(dto.name !== undefined ? { name: dto.name } : {}),
+                    ...(dto.lastname !== undefined ? { lastname: dto.lastname } : {}),
+                    ...(dto.gender !== undefined ? { gender: dto.gender } : {}),
+                    ...(dto.contact !== undefined ? { contact: dto.contact } : {}),
+                    ...(dto.email !== undefined ? { email: dto.email } : {}),
+                    ...(dto.userId !== undefined ? { userId: dto.userId } : {}),
+                    ...(dto.profile !== undefined ? { profile: dto.profile } : {}),
+                  };
+                  return await this.prisma.customer.update({data, where: {id: id}});
              } catch (error: any) {
                   console.error();
                   throw new InternalServerErrorException("Server error", error);
