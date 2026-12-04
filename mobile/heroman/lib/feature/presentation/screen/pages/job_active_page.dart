@@ -119,7 +119,7 @@ class _ActiveJobPageState extends State<ActiveJobPage> {
 
   /// ຄ່າທຳນຽມລະບົບ 10% ທີ່ຕັດອອກຈາກລວມທັງໝົດ
   double get _systemFeePercentAmount {
-    return _grandTotal * 0.10;
+    return _manualRepairCost * 0.10;
   }
 
   /// ສ່ວນທີເຫຼືອຂອງຊ່າງ (90% ຫຼັງຕັດຄ່າທຳນຽມລະບົບ 10%)

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:heroman_app/feature/presentation/screen/pages/home_page.dart';
 import 'package:heroman_app/feature/presentation/screen/pages/notification_page.dart';
+import 'package:heroman_app/feature/presentation/screen/pages/profile_page.dart';
 import 'package:heroman_app/feature/presentation/widgets/app_color.dart';
 
 class MainScreen extends StatefulWidget {
@@ -18,7 +19,7 @@ class _MainScreenState extends State<MainScreen> {
     HomePage(),
     NotificationPage(),
     Placeholder(),
-    Placeholder()
+    ProfilePage(),
   ];
 
   final List<_NavItem> _navItems = const [
@@ -37,7 +38,7 @@ class _MainScreenState extends State<MainScreen> {
       activeIcon: Icons.receipt_long_rounded,
       label: "ລາຍງານ",
     ),
-    _NavItem(
+        _NavItem(
       icon: Icons.person_outline_rounded,
       activeIcon: Icons.person_rounded,
       label: "ໂປຣໄຟລ໌",
@@ -60,11 +61,8 @@ class _MainScreenState extends State<MainScreen> {
               child: Container(
                 width: 34,
                 height: 34,
-                padding: const EdgeInsets.all(
-                  4,
-                ), 
-                color: Colors
-                    .white, 
+                padding: const EdgeInsets.all(4),
+                color: Colors.white,
                 child: Image.asset(
                   "assets/images/logo_app.png",
                   fit: BoxFit.contain,
